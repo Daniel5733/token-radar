@@ -1,5 +1,12 @@
 # Token Radar
 
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/Daniel5733/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/Daniel5733/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+
+Entry for the make.fun bounty [Build the best token launch radar](https://make.fun/bounty/token-radar-01).
+
+
 An entry for make.fun's "Build the best token launch radar" bounty (token-radar-01). It ranks protocols
 whose DefiLlama record carries no token by what that token would be worth if the record held, separates
 them from the tokens that already trade, and gives each one a costed farm plan.
