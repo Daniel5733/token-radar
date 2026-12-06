@@ -3,29 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: protocols that record no token, ranked by implied value</title>
+<title>Token Radar</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="mast">
-  <div class="mast-in">
-    <div class="brand">
-      <span class="mark" aria-hidden="true"></span>
-      <div>
-        <h1>Token Radar</h1>
-        <p class="dek" id="dek">What each protocol's token would be worth if its record held, and how to farm it.</p>
-      </div>
-    </div>
-    <nav class="tabs" aria-label="Views">
-      <a href="#/board" data-view="board">Board</a>
-      <a href="#/traded" data-view="traded">Traded comparables</a>
-      <a href="#/method" data-view="method">Method</a>
-    </nav>
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <h1>Token Radar</h1>
+    <p class="dek" id="dek"></p>
   </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#/board" data-view="board">Board</a>
+    <a href="#/tests" data-view="tests">Tests &amp; method</a>
+    <a href="#/accounting" data-view="accounting">All 758</a>
+  </nav>
 </header>
-<main id="app" tabindex="-1"><p class="empty">Loading the snapshot. If this stays, data.js is missing beside dashboard/.</p></main>
+<main id="app" tabindex="-1"><p class="empty">Loading; data.js belongs beside dashboard/.</p></main>
 <footer class="foot" id="foot"></footer>
 <script src="../data.js"></script>
+<script src="model.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

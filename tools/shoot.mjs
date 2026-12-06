@@ -12,10 +12,11 @@ const out = resolve(process.argv[2] ?? 'out');
 const chrome = process.argv[3] ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const page = pathToFileURL(join(out, 'dashboard', 'index.html')).href;
 const SHOTS = [
-  { file: '1-board.jpg', hash: '#/board', w: 1440, h: 1120 },
-  { file: '2-detail.jpg', hash: '#/p/gauntlet', w: 1440, h: 1320 },
-  { file: '3-filtered.jpg', hash: '#/board?fam=Trading&wl=0&sort=implied&dir=desc', w: 1440, h: 1120 },
+  { file: "1-board.jpg", hash: "#/board", w: 1440, h: 1080 },
+  { file: "2-detail.jpg", hash: "#/p/gauntlet", w: 1440, h: 1000 },
+  { file: "3-filtered.jpg", hash: "#/board?v=Farm%2CMarginal&sort=farm&dir=desc&share=15", w: 1440, h: 1080 },
 ];
+const DIR = process.argv[4] ?? "screenshots";
 const LO = 300 * 1024, HI = 350 * 1024;
 
 const profile = mkdtempSync(join(tmpdir(), 'radar-shot-'));
@@ -46,12 +47,12 @@ const send = (method, params = {}) => new Promise((res, rej) => {
 });
 
 await send('Runtime.enable');
-for (const f of readdirSync('screenshots')) if (!f.startsWith('.')) unlinkSync(join('screenshots', f));
+for (const f of readdirSync(DIR)) if (!f.startsWith('.')) unlinkSync(join(DIR, f));
 for (const s of SHOTS) {
   await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: 'about:blank' });
   await send('Page.navigate', { url: page + s.hash });
-  await sleep(1200);
+  await sleep(2500);
   const errs = await send('Runtime.evaluate', { expression: 'document.querySelector("#app").innerText.slice(0,80)', returnByValue: true });
   let lo = 30, hi = 100, best = null;
   while (lo <= hi) {
@@ -61,8 +62,8 @@ for (const s of SHOTS) {
     if (buf.length > HI) hi = q - 1;
     else { best = { q, buf }; if (buf.length >= LO) break; lo = q + 1; }
   }
-  if (!best || best.buf.length < LO) { const png = Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"); console.log(`${s.file}: jpeg best ${best?.buf.length}, png ${png.length}`); writeFileSync(join("screenshots", s.file.replace(".jpg", ".png")), png); continue; }
-  writeFileSync(join('screenshots', s.file), best.buf);
+  if (!best || best.buf.length < LO) { const png = Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"); console.log(`${s.file}: jpeg best ${best?.buf.length}, png ${png.length}`); writeFileSync(join(DIR, s.file.replace(".jpg", ".png")), png); continue; }
+  writeFileSync(join(DIR, s.file), best.buf);
   console.log(`${s.file}: ${s.w}x${s.h} q${best.q} ${(best.buf.length / 1024).toFixed(1)} KB :: ${errs.result.value.replace(/\n/g, ' | ')}`);
 }
 ws.close();
