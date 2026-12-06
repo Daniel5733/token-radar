@@ -12,9 +12,9 @@ const out = resolve(process.argv[2] ?? 'out');
 const chrome = process.argv[3] ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const page = pathToFileURL(join(out, 'dashboard', 'index.html')).href;
 const SHOTS = [
-  { file: '1-board.jpg', hash: '#/board', w: 1440, h: 1000 },
-  { file: '2-detail.jpg', hash: '#/p/gauntlet', w: 1440, h: 1040 },
-  { file: '3-filtered.jpg', hash: '#/board?fam=Trading&wl=0&sort=implied&dir=desc', w: 1440, h: 1000 },
+  { file: '1-board.jpg', hash: '#/board', w: 1440, h: 1120 },
+  { file: '2-detail.jpg', hash: '#/p/gauntlet', w: 1440, h: 1320 },
+  { file: '3-filtered.jpg', hash: '#/board?fam=Trading&wl=0&sort=implied&dir=desc', w: 1440, h: 1120 },
 ];
 const LO = 300 * 1024, HI = 350 * 1024;
 

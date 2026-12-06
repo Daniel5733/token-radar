@@ -153,6 +153,16 @@
       h('div.fig.' + (CHECK === R.rows.length && ORDERED ? 'ok' : 'bad'), h('b.num', CHECK + '/' + R.rows.length), h('span', 'values rebuilt in this page to the dollar' + (ORDERED ? ', ranks in order' : ', RANK ORDER BROKEN'))));
 
     var fams = uniq(R.rows.map(function (r) { return r.family; }));
+    // One lane per family: tokens that already trade (teal, the yardstick) against rows still to come (red, ranked).
+    var lanes = h('section.lanes', { 'aria-label': 'Families: traded against still to come' }, fams.map(function (f) {
+      var live = R.comparables.filter(function (c) { return c.family === f; }).length;
+      var pre = R.rows.filter(function (r) { return r.family === f; });
+      var val = pre.reduce(function (n, r) { return n + r.implied_value_usd; }, 0);
+      return h('button.lane' + (st.fam === f ? '.on' : ''), { type: 'button', 'aria-pressed': st.fam === f ? 'true' : 'false', onclick: function () { go({ fam: st.fam === f ? '' : f, cat: '' }); } },
+        h('b', f), h('span.num.psub', x(R.calibration.families[f].ratio) + ' · ' + usd(val) + ' to come'),
+        h('div.split', h('i', { style: 'flex:' + live }), h('i', { style: 'flex:' + pre.length })),
+        h('small', h('span.t', live + ' trade'), h('span.p', pre.length + ' record no token')));
+    }));
     var cats = uniq(R.rows.filter(function (r) { return !st.fam || r.family === st.fam; }).map(function (r) { return r.category || '(none)'; }));
     var chainCount = {};
     R.rows.forEach(function (r) { r.chains.forEach(function (ch) { chainCount[ch] = (chainCount[ch] || 0) + 1; }); });
@@ -198,7 +208,7 @@
         h('td', h('div.num', usd(r.farm_capital_usd) + ' on ' + r.farm_chain), h('div.psub', r.plan.steps.length + ' steps · ~' + usd(r.farm_cost_usd) + ' cost · ' + r.farm_hold_days + ' d')));
     }));
     var table = rows.length ? h('table.ledger', h('thead', head), body) : h('p.empty', 'No protocol matches these filters.');
-    return [figs, filters, table];
+    return [figs, lanes, filters, table];
   }
 
   // ------------------------------------------------------------------ one protocol
@@ -216,7 +226,7 @@
     var fall = h('div.fall', steps.map(function (s, i) {
       return [h('div.lbl', s.l, h('small', s.s)), h('div.f.num', s.f), h('div.track' + (i === steps.length - 1 ? '.end' : ''), h('i', { style: 'width:' + (s.v / maxV * 100).toFixed(1) + '%' })), h('div.v.num', usd(s.v))];
     }).reduce(function (a, b) { return a.concat(b); }, []),
-    h('div.lbl.sum', 'Implied value'), h('div.f.sum'), h('div.sum.psub', 'band ' + usd(r.implied_low_usd) + ' – ' + usd(r.implied_high_usd) + ' (family P25–P75 spread)'), h('div.v.num.sum', usd(r.implied_value_usd)));
+    h('div.lbl.sum', 'Implied value'), h('div.f.sum'), h('div.sum.psub', 'band ' + usd(r.implied_low_usd) + ' – ' + usd(r.implied_high_usd) + ' (pooled P25–P75 spread)'), h('div.v.num.sum', usd(r.implied_value_usd)));
     var ok = x0.implied === r.implied_value_usd;
 
     var cmpRows = r.comparables.map(function (s) { return COMP[s]; }).filter(Boolean);
@@ -224,6 +234,20 @@
       h('tbody', cmpRows.map(function (c) {
         return h('tr', h('td', c.name, c.symbol ? h('span.tag.live', c.symbol) : null), h('td.psub', c.category || ''), h('td.r.num', usd(c.tvl_usd)), h('td.r.num', usd(c.mcap_usd)), h('td.r.num', x(c.ratio)));
       }), h('tr.self', h('td', r.name, h('span.tag.pre', 'records no token')), h('td.psub', r.category || ''), h('td.r.num', usd(r.tvl_usd)), h('td.r.num', usd(r.implied_value_usd)), h('td.r.num', x(r.implied_value_usd / r.tvl_usd)))));
+
+    // Sensitivity: the same record under other readings of the model, each one the formula with one input swapped.
+    var base = r.tvl_usd * r.model.growth_factor * r.model.track_factor, gm = R.calibration.global.ratio;
+    var readings = [
+      ['Category multiple ' + x(r.model.ratio) + ' (used)', r.implied_value_usd, true],
+      ['Family multiple ' + x(famT.ratio), base * famT.ratio],
+      ['All-comparable median ' + x(gm), base * gm],
+      ['Pooled P25 / P75 band', null, false, usd(r.implied_low_usd) + ' / ' + usd(r.implied_high_usd)],
+      ['No growth adjustment', r.tvl_usd * r.model.ratio * r.model.track_factor],
+      ['Two full years with no token', r.tvl_usd * r.model.ratio * r.model.growth_factor * (M.track_floor + M.track_span)],
+    ];
+    var sens = h('table.mini.sens', h('tbody', readings.map(function (rd) {
+      return h('tr' + (rd[2] ? '.used' : ''), h('td', rd[0]), h('td.r.num', rd[3] || usd(Math.round(rd[1]))), h('td.r.num', rd[1] ? x(rd[1] / r.tvl_usd) + ' TVL' : ''));
+    })));
 
     var pl = r.plan, hands = pl.total_minutes;
     var plan = h('table.mini.plan', h('thead', h('tr', h('th', '#'), h('th', 'Step'), h('th.r', 'Capital'), h('th.r', 'Cost'), h('th.r', 'Time'))),
@@ -246,7 +270,8 @@
           h('section.panel', h('h3', 'How the value is built'),
             h('p.note', 'TVL × multiple × growth × track record. ' + (ok ? 'Rebuilt in this page from the comparables: matches to the dollar.' : 'Rebuilt in this page: ' + usd(x0.implied) + ', which DIFFERS from the board.')), fall),
           h('section.panel', h('h3', 'Traded comparables'),
-            h('p.note', 'Tokens that already trade, nearest in TVL within ' + (r.category || 'the family') + ', then ' + r.family + '. The shaded row is this protocol at its implied value.'), cmp)),
+            h('p.note', 'Tokens that already trade, nearest in TVL within ' + (r.category || 'the family') + ', then ' + r.family + '. The shaded row is this protocol at its implied value.'), cmp),
+          h('section.panel', h('h3', 'Other readings'), h('p.note', 'The same record with one input of the formula swapped.'), sens)),
         h('section.panel', h('h3', 'Farm plan'),
           h('p.note', 'Playbook: ' + pl.playbook + ' · chain ' + pl.chain + ' (cheapest of its first listed chains, ~' + usd(pl.gas) + ' a tx in ' + pl.native + ') · indicative figures, not live quotes.'),
           h('div.kv', h('div', h('b.num', usd(pl.capital)), h('span', 'capital at work')), h('div', h('b.num', usd(pl.total_cost_usd)), h('span', 'gas and fees, ' + (pl.total_cost_usd / pl.capital * 100).toFixed(2) + '%')),
@@ -311,7 +336,7 @@
     var keep = document.activeElement && document.activeElement.type === 'search';
     app.textContent = '';
     out.forEach(function (n) { app.appendChild(n); });
-    if (r.view === 'p') { window.scrollTo(0, 0); app.focus(); } else if (r.view === 'board' && keep) {
+    if (r.view === 'p') { window.scrollTo(0, 0); app.focus({ preventScroll: true }); } else if (r.view === 'board' && keep) {
       var s = app.querySelector('input[type="search"]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length);
     }
   }
