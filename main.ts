@@ -36,8 +36,8 @@ if (!existsSync(inputFile)) die(`no snapshot at ${inputFile}`);
 const out = arg('output') ?? process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
-const { board, data } = buildRadar(snapshot);
-const issue = boardIssue(board, snapshot);
+const { board, rows, data } = buildRadar(snapshot);
+const issue = boardIssue(rows, snapshot);
 if (issue !== null) die(`the gate would refuse this board: ${issue}`);
 
 /** Copy a directory's plain files (no dot-names, no subdirectories) into `to`, replacing what was there. */
@@ -52,7 +52,7 @@ function mirror(from: string, to: string): string[] {
 }
 
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, 'board.json'), `${JSON.stringify({ as_of: snapshot.as_of, model: data.model.version, rows: board }, null, 1)}\n`);
+writeFileSync(join(out, 'board.json'), `${JSON.stringify(board, null, 1)}\n`);
 writeFileSync(join(out, 'data.js'), `window.RADAR=${JSON.stringify(data)};\n`);
 mirror(join(ROOT, 'dashboard'), join(out, 'dashboard'));
 const shots = mirror(join(ROOT, 'screenshots'), join(out, 'screenshots'));
@@ -63,8 +63,8 @@ writeFileSync(
   buildDossier(out, { text_max_bytes: 65_536, screenshots: { max: 4, max_bytes: 524_288 }, dashboard: { max_files: 400, max_bytes: 4_194_304 } }),
 );
 
-const c = data.counts;
+const g = board.accounting as Record<string, number>;
 process.stdout.write(
-  `token radar: ${c.protocols} protocols, ${c.traded} with a traded token (${data.calibration.comparables} comparables), ${c.board} ranked that record no token ` +
-    `(${c.watchlist} watchlist + ${c.below_floor} more); #1 ${board[0]!.name} at $${board[0]!.implied_value_usd.toLocaleString('en-US')}\n`,
+  `token radar: ${snapshot.protocols.length} protocols -> ${rows.length} ranked (${g.watchlist} watchlist, ${g.early} below the floor, ${g.offlist} off the list at the floor), ` +
+    `${g.priced} priced comparables, ${g.unpriced} token without mcap, ${g.excluded} set aside; #1 ${rows[0]!.name} at $${rows[0]!.implied_value_usd.toLocaleString('en-US')}; checksum ${board.checksum}\n`,
 );

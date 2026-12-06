@@ -3,7 +3,7 @@
 //
 // The plan is built from the record alone: the category picks the playbook, the chains pick where to
 // run it (the cheapest of the first three chains the record lists), the TVL sizes the capital, the
-// days on record set the holding period and the 7-day TVL change sets the exit alert. Each playbook
+// holding period is the economics horizon (90 days by default) and the 7-day TVL change sets the exit alert. Each playbook
 // names its funding asset, its setup, its weekly routine (costed over the whole hold) and its exit.
 // Gas figures are indicative USD per transaction for a plain approve/deposit/swap at ordinary load;
 // they are the plan's stated assumptions, never live quotes.
@@ -92,6 +92,11 @@ export interface Plan {
   steps: Step[];
   total_cost_usd: number;
   total_minutes: number;
+  /** The plan split for the farm economics: what it costs once, and what each week of the routine adds. */
+  oneoff_cost: number;
+  oneoff_minutes: number;
+  weekly_cost: number;
+  weekly_minutes: number;
 }
 
 const usd = (n: number): string => {
@@ -118,14 +123,6 @@ function capitalFor(tvl: number, planGas: number): number {
   const tier = tvl < 25e6 ? 500 : tvl < 100e6 ? 1000 : tvl < 500e6 ? 2500 : 5000;
   const floor = Math.ceil(planGas / 0.01 / 500) * 500;
   return Math.min(25000, Math.max(tier, floor));
-}
-
-/** Holding period: a young record runs a longer first season; an old one is re-assessed sooner. */
-function holdDays(days: number | null): number {
-  if (days === null) return 60;
-  if (days < 180) return 90;
-  if (days < 365) return 75;
-  return 60;
 }
 
 export type Playbook = 'vault' | 'lending' | 'cdp' | 'dex' | 'perps' | 'prediction' | 'rwa' | 'synthetic-dollar' | 'chain' | 'btc-staking' | 'staking-pool' | 'lightning' | 'insurance' | 'vote-incentives' | 'cedefi' | 'generic';
@@ -347,11 +344,11 @@ function book(pb: Playbook, c: Ctx): Book {
 }
 
 /** The whole plan for one protocol. */
-export function farmPlan(p: Protocol, days: number | null): Plan {
+export function farmPlan(p: Protocol, horizonDays: number): Plan {
   const chain = farmChain(p);
   const { gas, native } = chainCost(chain);
   const pb = (p.category !== null ? PLAYBOOK[p.category] : undefined) ?? 'generic';
-  const hold = holdDays(days);
+  const hold = horizonDays;
   const weeks = Math.round(hold / 7);
   // Size capital first from the gas the plan will burn (about 12 setup and exit tx plus 2 a week).
   const cap = capitalFor(p.tvl_usd, (12 + 2 * weeks) * gas);
@@ -391,6 +388,10 @@ export function farmPlan(p: Protocol, days: number | null): Plan {
     `10 min a month`,
   );
   const steps = [fund, ...bk.setup, routine, exit, log];
+  const total_cost_usd = Math.round(steps.reduce((n, s) => n + s.cost_usd, 0) * 100) / 100;
+  const total_minutes = steps.reduce((n, s) => n + s.minutes, 0);
+  const weekly_cost = Math.round((w.tx * gas + (w.fee ?? 0)) * 1e4) / 1e4;
+  const monthly = log.minutes / Math.max(1, weeks);
   return {
     chain,
     gas,
@@ -399,8 +400,12 @@ export function farmPlan(p: Protocol, days: number | null): Plan {
     hold_days: hold,
     playbook: pb,
     steps,
-    total_cost_usd: Math.round(steps.reduce((n, s) => n + s.cost_usd, 0) * 100) / 100,
-    total_minutes: steps.reduce((n, s) => n + s.minutes, 0),
+    total_cost_usd,
+    total_minutes,
+    oneoff_cost: Math.round((total_cost_usd - routine.cost_usd) * 100) / 100,
+    oneoff_minutes: total_minutes - routine.minutes - log.minutes,
+    weekly_cost,
+    weekly_minutes: Math.round((w.minutes + monthly) * 100) / 100,
   };
 }
 
