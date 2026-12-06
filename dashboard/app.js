@@ -311,7 +311,7 @@
     var c = R.counts;
     return [h('article.prose',
       h('h2', 'What the board claims'),
-      h('p', 'Each row is a protocol whose DefiLlama record carries no token: no market cap, no CoinGecko id, no ticker. That says the record has none, not that the protocol has none. The implied value is what its token would be worth if it traded at the multiple its traded peers trade at today and its record stayed as it is. It does not say whether or when a token launches.'),
+      h('p', 'Each row is a protocol whose DefiLlama record carries no token: no market cap, no CoinGecko id, no ticker. The board says such a protocol records no token; a token its record does not carry may still exist. The implied value is what its token would be worth if it traded at the multiple its traded peers trade at today and its record stayed as it is. It does not say whether or when a token launches.'),
       h('p', 'The board holds all ' + c.watchlist + ' watchlist protocols and ' + c.below_floor + ' more below the $' + (R.floor_usd / 1e6) + 'M floor that pass the same rule (not a bridge, liquid staking, restaked BTC or CEX product, no version marker, no wrapped or staked name).'),
       h('h2', 'The formula'),
       h('code.formula', 'implied = TVL × multiple(category) × growth × track\n' +
